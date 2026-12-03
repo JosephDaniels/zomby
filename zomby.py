@@ -2,6 +2,7 @@
 from constant import *
 import random
 
+
 class Game_Manager(object):
     def __init__(self):
         self.survivors = []
@@ -15,6 +16,9 @@ class Game_Manager(object):
     def generate_random_female_name(self):
         name = random.choice(FEMININE_FIRST_NAMES)
         return name
+
+    def generate_random_nonbinary_name(self):
+        name = random.choice(NONBINARY_FIRST_NAMES)
     def generate_random_last_name(self):
         name = random.choice(LAST_NAMES)
         return name
