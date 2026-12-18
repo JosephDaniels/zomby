@@ -1,0 +1,1 @@
+## Will contain code to randomly generate loot and loot piles, but for now is empty ><

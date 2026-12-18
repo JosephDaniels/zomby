@@ -61,7 +61,6 @@ class Zombie(object):
             self.x+=self.vx
             self.y+=self.vy
 class Bullet(object):
-
     def __init__(self, x, y, vx, vy):
         self.x, self.y = x,y
         self.vx, self.vy = vx, vy
