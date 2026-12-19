@@ -205,7 +205,7 @@ def test_4():
     name = random.choice(NON_BINARY_NAMES)
     print(name)
 
-def generate_random_name(gender_choice="any", debug=False):
+def generate_random_name(gender_choice="any", give_title=False, debug=False):
     # Initializing...
     genders = ["male", "female", "non_binary"]  ## Not all encompassing!
     full_name = ""
@@ -225,8 +225,11 @@ def generate_random_name(gender_choice="any", debug=False):
         if debug == True: print("enby name...")
         first_name = random.choice(NON_BINARY_NAMES)
     last_name = random.choice(LAST_NAMES)
-    title = random.choice(TITLES)
-    full_name = "%s %s the %s" % (first_name, last_name, title)
+    if give_title == True:
+        title = random.choice(TITLES)
+        full_name = "%s %s the %s" % (first_name, last_name, title)
+    else:
+        full_name = "%s %s" % (first_name, last_name)
     return full_name
 
 def test_5():
