@@ -1,3 +1,9 @@
+WHITE = (255, 255, 255)
+RED = (200, 0, 0)
+GREEN = (0, 200, 0)
+BLUE = (50, 120, 220)
+YELLOW = (200, 200, 0)
+
 HAIR_COLOURS = [
     "black", "red", "auburn", "blond", "dark brown", "dirty blond", "strawberry", "white", "gray", "orange", "light brown"
 ]

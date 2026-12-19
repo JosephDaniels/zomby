@@ -1,33 +1,12 @@
-from character_names import MASCULINE_NAMES, FEMININE_NAMES, LAST_NAMES, TITLES
-
 import random
-import os
-import re
-import json
 
-def save_character(human):
-    os.makedirs("characters", exist_ok=True)
+from data.character_storage import save_character
+from data.character_names import generate_random_name
+from data.point_buy import choose_point_buy
+from entities.human import Human
+from data.constant import HAIR_COLOURS, EYE_COLOURS, SKIN_COLOURS
 
-    filename = re.sub(
-        r"[^a-zA-Z0-9_-]",
-        "_",
-        human.name.strip()
-    )
 
-    if not filename:
-        filename = "unnamed_character"
-
-    filepath = os.path.join("characters", filename + ".json")
-
-    with open(filepath, "w", encoding="utf-8") as file:
-        json.dump(vars(human), file, indent=4)
-
-    print("Character saved to:", filepath)
-
-from character_names import generate_random_name
-from point_buy import choose_point_buy
-from human import Human
-from constant import HAIR_COLOURS, EYE_COLOURS, SKIN_COLOURS, BONUS_EYE_COLOURS
 def roll_stats(debug = False):
     attributes = []
     for stat in range(6):

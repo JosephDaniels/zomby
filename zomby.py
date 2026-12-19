@@ -1,7 +1,6 @@
 ##"There is something written here."
-from constant import *
 import random
-from character_names import MASCULINE_NAMES, FEMININE_NAMES, NON_BINARY_NAMES, TITLES, LAST_NAMES
+from data.character_names import MASCULINE_NAMES, FEMININE_NAMES, NON_BINARY_NAMES, LAST_NAMES
 
 class Survivor(object):
     def __init__(self, first_name, last_name):

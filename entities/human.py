@@ -12,6 +12,8 @@ class Human(object):
         self.strength, self.dexterity, self.constitution = -1,-1,-1
         self.intelligence, self.wisdom, self.charisma = -1,-1,-1
 
+        # Needs
+        self.hunger, self.thirst, self.sleep = -1, -1, -1
         self.current_hp, self.max_hp = -1,-1
         self.living, self.conscious = False, False
     def set_stats(self, stats):

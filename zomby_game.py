@@ -2,18 +2,26 @@ import pygame
 import sys
 import random, math
 
+from data.character_storage import load_character, get_saved_characters
+
+from data.settings import SCREEN_WIDTH, SCREEN_HEIGHT, WORLD_WIDTH, WORLD_HEIGHT, DEFAULT_ZOMBIE_SIZE
+
+from data.constant import GREEN, YELLOW, BLUE, WHITE
+
+from entities.zombie import Zombie
+from entities.bullet import Bullet
+
+from data.human_generator import create_character
+
 # 1. Initialize Pygame
 pygame.init()
 pygame.mixer.init()
 
 # 2. Set up the display window
-WORLD_WIDTH, WORLD_HEIGHT = 4000, 4000
-SCREEN_WIDTH, SCREEN_HEIGHT = 800, 600
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 pygame.display.set_caption("Zomby")
 
 # Entity constants
-ZOMBIE_SIZE = 64
 
 BULLET_SPEED = 20
 BULLET_SIZE = 5
@@ -21,65 +29,9 @@ BULLET_SIZE = 5
 MAX_ZOMBIES = 100
 
 # 3. Set up colors and frame rate clock
-WHITE = (255, 255, 255)
-RED = (200, 0, 0)
-GREEN = (0, 200, 0)
-BLUE = (50, 120, 220)
-YELLOW = (200, 200, 0)
+
 clock = pygame.time.Clock()
 FPS = 60
-
-class Zombie(object):
-    def __init__(self, x, y):
-        self.x = x
-        self.y = y
-        self.vx = 0
-        self.vy = 0
-        self.speed =  100
-        self.colour = GREEN
-
-    def get_rect(self):
-        return pygame.Rect(self.x - ZOMBIE_SIZE / 2, self.y - ZOMBIE_SIZE / 2, ZOMBIE_SIZE, ZOMBIE_SIZE)
-
-    def do_damage(self):
-        if self.colour == GREEN:
-            self.colour = YELLOW
-        elif self.colour == YELLOW:
-            self.colour = RED
-
-    def head_toward(self, x, y):
-        dx = x-self.x
-        dy = y-self.y
-        ## Scale factor
-        scale_factor = dx**2+dy**2
-        if scale_factor>0:
-            self.vx = self.speed*dx/scale_factor
-            self.vy = self.speed*dy/scale_factor
-
-    def update(self):
-        if self.colour != RED:
-            self.x+=self.vx
-            self.y+=self.vy
-class Bullet(object):
-    def __init__(self, x, y, vx, vy):
-        self.x, self.y = x,y
-        self.vx, self.vy = vx, vy
-
-    def update(self):
-        self.x += self.vx
-        self.y += self.vy
-
-    def is_out_of_bounds(self):
-        if self.x < 0 or self.x > WORLD_WIDTH:
-            return 1
-        if self.y < 0 or self.y > WORLD_HEIGHT:
-            return 1
-        else:
-            return 0
-
-    def get_rect(self):
-        return pygame.Rect(self.x-BULLET_SIZE/2, self.y-BULLET_SIZE/2, BULLET_SIZE, BULLET_SIZE)
-
 class Player(object):
     def __init__(self, x, y):
         self.x, self.y = x, y
@@ -130,10 +82,169 @@ class World(object):
     def populate_world(self):
         for n in range(MAX_ZOMBIES):
             x, y = random.randint(0,WORLD_WIDTH), random.randint(0,WORLD_HEIGHT);
-            ball = Zombie(x, y)
-            self.zombies.append(ball)
+            z = Zombie(x, y, size =DEFAULT_ZOMBIE_SIZE)
+            self.zombies.append(z)
 
+def title_screen():
+    font = pygame.font.Font(None, 80)
+
+    buttons = [
+        Button(300, 250, 200, 50, "New Game"),
+        Button(300, 320, 200, 50, "Load Character"),
+        Button(300, 390, 200, 50, "Quit")
+    ]
+
+    while True:
+        screen.fill((20, 20, 20))
+
+        title = font.render("ZOMBY", True, GREEN)
+        title_rect = title.get_rect(center=(400, 120))
+        screen.blit(title, title_rect)
+
+        for button in buttons:
+            button.draw(screen)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                for button in buttons:
+                    if button.clicked(event.pos):
+                        if button.text == "New Game":
+                            return "new_game"
+
+                        elif button.text == "Load Character":
+                            return "load_character"
+
+                        elif button.text == "Quit":
+                            pygame.quit()
+                            sys.exit()
+
+        pygame.display.flip()
+        clock.tick(FPS)
+
+def pause_screen():
+    font = pygame.font.Font(None, 80)
+
+    buttons = [
+        Button(300, 200, 200, 50, "Resume"),
+        Button(300, 270, 200, 50, "Main Menu"),
+        Button(300, 340, 200, 50, "Settings"),
+        Button(300, 410, 200, 50, "Quit")
+    ]
+
+    while True:
+        screen.fill((20, 20, 20))
+
+        title = font.render("PAUSED", True, YELLOW)
+        screen.blit(title, title.get_rect(center=(400, 110)))
+
+        for button in buttons:
+            button.draw(screen)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    return "resume"
+
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                for button in buttons:
+                    if button.clicked(event.pos):
+
+                        if button.text == "Resume":
+                            return "resume"
+
+                        elif button.text == "Main Menu":
+                            return "main_menu"
+
+                        elif button.text == "Settings":
+                            print("Settings coming soon!")
+
+                        elif button.text == "Quit":
+                            pygame.quit()
+                            sys.exit()
+
+        pygame.display.flip()
+        clock.tick(FPS)
+class Button(object):
+    def __init__(self, x, y, width, height, text):
+        self.rect = pygame.Rect(x, y, width, height)
+        self.text = text
+
+    def draw(self, screen):
+        mouse_pos = pygame.mouse.get_pos()
+
+        if self.rect.collidepoint(mouse_pos):
+            colour = (150, 150, 150)
+        else:
+            colour = (80, 80, 80)
+
+        pygame.draw.rect(screen, colour, self.rect)
+
+        font = pygame.font.Font(None, 36)
+        text_surface = font.render(self.text, True, WHITE)
+
+        text_rect = text_surface.get_rect(center=self.rect.center)
+        screen.blit(text_surface, text_rect)
+
+    def clicked(self, pos):
+        return self.rect.collidepoint(pos)
+
+def character_select_screen():
+    characters = get_saved_characters()
+
+    if not characters:
+        print("No saved characters found!")
+        return None
+
+    buttons = []
+
+    for i, filename in enumerate(characters):
+        button = Button(250, 150 + i * 60, 300, 45, filename[:-5])
+        buttons.append((button, filename))
+
+    while True:
+        screen.fill((20, 20, 20))
+
+        font = pygame.font.Font(None, 60)
+        title = font.render("Select Character", True, GREEN)
+        screen.blit(title, title.get_rect(center=(400, 70)))
+
+        for button, filename in buttons:
+            button.draw(screen)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                for button, filename in buttons:
+                    if button.clicked(event.pos):
+                        return load_character(filename)
+
+        pygame.display.flip()
+        clock.tick(FPS)
 def game_loop():
+    human = None
+
+    choice = title_screen()
+
+    if choice == "new_game":
+        human = create_character()
+
+    elif choice == "load_character":
+        human = character_select_screen()
+
+    if human is None:
+        return
+
     #Main game loop
     running = True
 
@@ -142,7 +253,7 @@ def game_loop():
 
     world = World()
     vp = Viewport(x=player.x, y=player.y) #center viewport on player
-    world.populate_world() # create a bunch of balls
+    world.populate_world() # create a bunch of zombies
 
     ## ADDING SOUNDS
     pew = pygame.mixer.Sound("sounds/Pew Alan Sound FX.mp3")
@@ -158,7 +269,15 @@ def game_loop():
             if event.type == pygame.QUIT:
                 running = False
 
-        # Handle mouse
+            # Pause
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    action = pause_screen()
+
+                    if action == "main_menu":
+                        return
+
+            # Handle mouse
             if event.type == pygame.MOUSEBUTTONDOWN:
                 pew.play()
                 mouse_pos = pygame.mouse.get_pos()
@@ -170,7 +289,7 @@ def game_loop():
                     bullet_vx = dx/c*BULLET_SPEED
                     bullet_vy = dy/c*BULLET_SPEED
                     print (bullet_vx, bullet_vy)
-                    bullet = Bullet(x = player.x, y = player.y-96, vx = bullet_vx, vy = bullet_vy)
+                    bullet = Bullet(x=player.x, y=player.y, vx=bullet_vx, vy=bullet_vy)
                     world.bullets.append(bullet)
                 else:
                     pass
@@ -186,11 +305,6 @@ def game_loop():
         if keys[pygame.K_s] and player.bottom < WORLD_HEIGHT:
             player.y += player.speed
 
-        # EXIT
-        if keys[pygame.K_ESCAPE]:
-            pygame.quit()
-            sys.exit()
-
         # Check for mouse click events
 
          # 2) Update all the zombies'
@@ -205,9 +319,9 @@ def game_loop():
 
         # Create zombie
         for z in world.zombies:
-            screen_x = 400+z.x-player.x
-            screen_y = 400+z.y-player.y
-            pygame.draw.circle(screen, z.colour, (screen_x, screen_y), ZOMBIE_SIZE / 2)
+            screen_x = 400 + z.x - player.x
+            screen_y = 300 + z.y - player.y
+            pygame.draw.circle(screen, z.colour, (screen_x, screen_y), DEFAULT_ZOMBIE_SIZE / 2)
             
         for bullet in world.bullets:
             bullet.update()
@@ -215,7 +329,7 @@ def game_loop():
                 world.bullets.remove(bullet)
             else:
                 screen_x = 400 + bullet.x - player.x
-                screen_y = 400 + bullet.y - player.y
+                screen_y = 300 + bullet.y - player.y
                 pygame.draw.circle(screen, YELLOW, (screen_x, screen_y), BULLET_SIZE)
 
         # Draw Player
@@ -245,4 +359,5 @@ def game_loop():
         # print("x: %s y: %s" % (player.x, player.y))
 
 if __name__ == "__main__":
-    game_loop()
+    while True:
+        game_loop()
