@@ -7,12 +7,16 @@ pygame.init()
 pygame.mixer.init()
 
 # Load sounds
-shot_sound = pygame.mixer.Sound("sounds/revolver shot 1.mp3")
+shot_sound = pygame.mixer.Sound("sounds/revolver shot 2.mp3")
+load_sound = pygame.mixer.Sound("sounds/bullet load.mp3")
 unload_sound = pygame.mixer.Sound("sounds/bullet drop.mp3")
 
 # Screen settings
 SCREEN_WIDTH = 800
 SCREEN_HEIGHT = 600
+
+# Font settings
+font = pygame.font.Font(None, 36)
 
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 pygame.display.set_caption("Revolver Simulator")
@@ -31,6 +35,8 @@ cylinder_image = pygame.transform.scale(cylinder_image, (300, 300))
 
 # Load bullets
 bullets = []
+
+bullet_count = 20
 
 for i in range(1, 7):
     image = pygame.image.load(
@@ -89,11 +95,15 @@ reload_mode = ""
 load_start_chamber = 0
 
 load_count = 0
+unload_count = 0
 
 RELOAD_DELAY = 20
 
 # Cartridge states
 loaded = [True, True, True, True, True, True]
+
+# Ammunition reserve
+bullet_count = 20
 
 # Animation state
 animating = False
@@ -138,12 +148,26 @@ while running:
 
                 if not reloading and not animating:
 
-                    # Begin unloading
                     if any(loaded):
+                        # Unload existing cartridges
+                        unload_count = sum(loaded)
                         reloading = True
                         reload_mode = "unload"
-                        reload_step = 0
-                        reload_wait = 0
+
+
+                    else:
+
+                        # Load from ammunition reserve
+
+                        load_count = min(6, bullet_count)
+
+                        if load_count > 0:
+                            reloading = True
+
+                            reload_mode = "load"
+
+                    reload_step = 0
+                    reload_wait = 0
 
             # Load a chosen number of cartridges
             if event.key in (
@@ -184,36 +208,35 @@ while running:
         if reload_wait > 0:
             reload_wait -= 1
 
-        elif reload_step < (6 if reload_mode == "unload" else load_count):
 
-            # Select the chamber currently positioned for loading
+        elif reload_step < (unload_count if reload_mode == "unload" else load_count):
+
+            # Select the chamber currently positioned
             chamber = current_chamber
 
             if reload_mode == "unload":
 
-                # Only rotate if there is a cartridge to remove
+                # Remove cartridge if one is present
                 if loaded[chamber]:
                     loaded[chamber] = False
                     fired[chamber] = False
-
                     unload_sound.play()
 
-                else:
-                    reload_step += 1
-                    continue
 
             elif reload_mode == "load":
 
                 # Insert fresh cartridge
+
                 loaded[chamber] = True
+
                 fired[chamber] = False
 
-            # Advance cylinder
-            if reload_mode == "load":
-                current_chamber = (current_chamber - 1) % 6
+                bullet_count -= 1
 
-            else:  # Unloading
-                current_chamber = (current_chamber - 1) % 6
+                load_sound.play()
+
+            # Advance cylinder
+            current_chamber = (current_chamber - 1) % 6
 
             target_rotation -= 60
             current_rotation_step = -reload_rotation_step
@@ -223,25 +246,24 @@ while running:
             reload_step += 1
             reload_wait = RELOAD_DELAY
 
-
         else:
 
             # Finished loading or unloading
-
-            if reload_mode == "unload":
-
-                shots_fired = 0
-
-
-            elif reload_mode == "load":
-                chamber = (current_chamber + 1) % 6
-
+            shots_fired = 0
             reloading = False
-
             reload_mode = ""
 
     # Draw everything
     screen.fill((30, 30, 30))
+
+    # Display ammunition reserve
+    ammo_text = font.render(
+        "Reserve: " + str(bullet_count),
+        True,
+        (255, 255, 255)
+    )
+
+    screen.blit(ammo_text, (20, 20))
 
     # Assemble cylinder
     assembled_cylinder = cylinder_image.copy()
