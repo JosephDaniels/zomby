@@ -35,8 +35,6 @@ def generate_random_human():
     h.check_living()
     h.show_all()
     return h
-
-
 def test_1():
     ## Make a basic character
     generate_random_human()

@@ -8,10 +8,14 @@ from data.settings import SCREEN_WIDTH, SCREEN_HEIGHT, WORLD_WIDTH, WORLD_HEIGHT
 
 from data.constant import GREEN, YELLOW, BLUE, WHITE
 
+
+# Loading stuff into game...
+from entities.revolver import Revolver ## Bang bang!!!
+
 from entities.zombie import Zombie
 from entities.bullet import Bullet
 
-from data.human_generator import create_character
+from data.human_generator import generate_random_human
 
 # 1. Initialize Pygame
 pygame.init()
@@ -27,6 +31,10 @@ BULLET_SPEED = 20
 BULLET_SIZE = 5
 
 MAX_ZOMBIES = 100
+
+# Set Up
+
+ammo_font = pygame.font.Font(None, 36)
 
 # 3. Set up colors and frame rate clock
 
@@ -237,7 +245,7 @@ def game_loop():
     choice = title_screen()
 
     if choice == "new_game":
-        human = create_character()
+        human = generate_random_human()
 
     elif choice == "load_character":
         human = character_select_screen()
@@ -251,12 +259,16 @@ def game_loop():
     #Create a player rectangle (x, y, SCREEN_WIDTH, SCREEN_HEIGHT)
     player = Player(384, 192)
 
+    #Give us a gun
+    revolver = Revolver()
+
+    #Create the world
     world = World()
     vp = Viewport(x=player.x, y=player.y) #center viewport on player
     world.populate_world() # create a bunch of zombies
 
     ## ADDING SOUNDS
-    pew = pygame.mixer.Sound("sounds/Pew Alan Sound FX.mp3")
+    # pew = pygame.mixer.Sound("sounds/Pew Alan Sound FX.mp3")
     zombie_ack = pygame.mixer.Sound("sounds/zombie ack.mp3")
     zombie_oof = pygame.mixer.Sound("sounds/zombie oof.mp3")
     zombie_ugh = pygame.mixer.Sound("sounds/zombie ugh.mp3")
@@ -277,22 +289,29 @@ def game_loop():
                     if action == "main_menu":
                         return
 
-            # Handle mouse
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                pew.play()
-                mouse_pos = pygame.mouse.get_pos()
-                print ("mouse pos: %s,%s " % (mouse_pos))
-                dx = mouse_pos[0]-SCREEN_WIDTH/2
-                dy = mouse_pos[1]-SCREEN_HEIGHT/2
-                c = math.sqrt(dx*dx+dy*dy)
-                if c > 0:
-                    bullet_vx = dx/c*BULLET_SPEED
-                    bullet_vy = dy/c*BULLET_SPEED
-                    print (bullet_vx, bullet_vy)
-                    bullet = Bullet(x=player.x, y=player.y, vx=bullet_vx, vy=bullet_vy)
+
+            # Pass every event to the revolver
+            shot_fired = revolver.handle_event(event)
+            if shot_fired:
+                mouse_pos = event.pos
+
+                dx = mouse_pos[0] - SCREEN_WIDTH / 2
+                dy = mouse_pos[1] - SCREEN_HEIGHT / 2
+
+                distance = math.sqrt(dx * dx + dy * dy)
+
+                if distance > 0:
+                    bullet_vx = dx / distance * BULLET_SPEED
+                    bullet_vy = dy / distance * BULLET_SPEED
+
+                    bullet = Bullet(
+                        x=player.x,
+                        y=player.y,
+                        vx=bullet_vx,
+                        vy=bullet_vy
+                    )
+
                     world.bullets.append(bullet)
-                else:
-                    pass
 
         # Check continuous key presses for smooth movement
         keys = pygame.key.get_pressed()
@@ -307,10 +326,14 @@ def game_loop():
 
         # Check for mouse click events
 
-         # 2) Update all the zombies'
+        # Update Revolver
+        revolver.update()
+
+         # Update all the zombies
         for z in world.zombies:
             z.head_toward(player.x,player.y)
             z.update()
+
         #Recenter viewport on player
         vp.x, vp.y = player.x, player.y
 
@@ -322,7 +345,7 @@ def game_loop():
             screen_x = 400 + z.x - player.x
             screen_y = 300 + z.y - player.y
             pygame.draw.circle(screen, z.colour, (screen_x, screen_y), DEFAULT_ZOMBIE_SIZE / 2)
-            
+
         for bullet in world.bullets:
             bullet.update()
             if bullet.is_out_of_bounds():
@@ -334,6 +357,22 @@ def game_loop():
 
         # Draw Player
         pygame.draw.rect(screen, BLUE, (400 - 32, 300 - 32, 64, 64))
+
+        # Draw revolver in bottom-right corner
+        revolver.draw(screen, (SCREEN_WIDTH - 75, SCREEN_HEIGHT - 75))
+
+        # Display ammunition reserve above revolver
+        ammo_text = ammo_font.render(
+            "Ammo: " + str(revolver.bullet_count),
+            True,
+            (0, 0, 0)
+        )
+
+        ammo_rect = ammo_text.get_rect(
+            midbottom=(SCREEN_WIDTH - 75, SCREEN_HEIGHT - 165)
+        )
+
+        screen.blit(ammo_text, ammo_rect)
 
         ## Test Collisions
 
